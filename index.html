@@ -8,13 +8,15 @@
   <!--
     Đây là TRANG CHỦ của repository (GitHub Pages serve thư mục gốc).
     Bản build game hoàn chỉnh nằm ở ./dist/ (vite build với base './').
-    Trang này tự động chuyển vào ./dist/ — mọi đường dẫn game (tile, sw, manifest)
-    đều tương đối theo trang /dist/ nên chạy đúng ở bất kỳ subpath nào của Pages.
+
+    CHỐT PHIÊN BẢN (?v=N): mỗi lần cập nhật game, TĂNG số N lên (v=2, v=3…).
+    Đổi query = URL khác = Safari/không cache nào trả về bản cũ, và người chơi
+    nhìn địa chỉ là biết đang chạy phiên bản nào. Không phụ thuộc max-age của Pages.
   -->
-  <meta http-equiv="refresh" content="0;url=./dist/" />
+  <meta http-equiv="refresh" content="0;url=./dist/?v=2" />
   <script>
     // location.replace: không tạo entry lịch sử (nút Back không bị lặp)
-    try { location.replace("./dist/"); } catch (e) { /* meta refresh lo phần còn lại */ }
+    try { location.replace("./dist/?v=2"); } catch (e) { /* meta refresh lo phần còn lại */ }
   </script>
   <style>
     html, body {
@@ -41,7 +43,7 @@
     <div class="badge">DA</div>
     <h1>DONG ANH</h1>
     <p>DRIVING SIMULATOR — đang vào game…</p>
-    <p>Nếu không tự chuyển, <a href="./dist/">chạm vào đây</a>.</p>
+    <p>Nếu không tự chuyển, <a href="./dist/?v=2">chạm vào đây</a>.</p>
   </div>
 </body>
 </html>

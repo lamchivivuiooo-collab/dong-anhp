@@ -79,8 +79,12 @@ Nếu bạn upload **toàn bộ** nội dung ZIP (gồm cả `src/`, `package.js
 
 ### Cập nhật game về sau (không cần tạo repo mới)
 
-- **Cách A**: vào repo → Add file → Upload files → chọn các file mới (giữ nguyên tên file cũ để ghi đè — với bản sửa lỗi chỉ cần up đúng các file trong ZIP `dong-anh-fix.zip` vào **đúng thư mục tương ứng** của repo, ví dụ `game.js` vào `dist/`, `main.ts` vào `src/`) → Commit. Nếu file không đổi tên (`game.js`, `index.html`…), trình duyệt người chơi sẽ nhận được thông báo **"Có phiên bản mới"** nhờ Service Worker (phiên bản nằm trong `sw.js`, tăng `VERSION` lên `v1.0.2`… khi muốn ép cập nhật).
-- **Cách B**: chỉ cần upload lại source vào repo, GitHub Actions tự build và deploy lại.
+Khi cập nhật, hãy tăng **cả hai** "chốt phiên bản" để mọi máy chắn chắn nhận bản mới (upload xong ≠ máy người chơi thấy bản mới — Safari còn giữ bản cũ trong cache):
+
+- **`index.html` ở gốc repo**: đổi `?v=2` thành `?v=3` (xuất hiện 3 chỗ trong file đó). Đổi query = URL khác = Safari buộc tải trang mới, không trả bản cũ trong cache.
+- **`public/sw.js` và `dist/sw.js`**: tăng `VERSION` (ví dụ `dads-v1.0.3`). Service worker sẽ cài bản mới, tự kích hoạt, tự reload trang và xóa cache cũ — người chơi có thể thấy toast "Có phiên bản mới" rồi trang tự chuyển sang bản mới trong vài giây.
+
+Cách up: vào repo → Add file → Upload files → chọn các file mới (giữ nguyên tên file cũ để ghi đè, up vào **đúng thư mục tương ứng** — ví dụ `game.js` vào `dist/`) → Commit. Xác nhận đã nhận bản mới: mở lại trang, nhìn địa chỉ có `dist/?v=3`, và trong game mở **Tạm dừng → Cài đặt** xem dòng **Phiên bản**.
 
 > Lưu ý: GitHub Pages mất ~1 phút để cập nhật. Nếu game vẫn cũ, tắt mở lại Safari hoặc xóa cache trang (Settings Safari → Advanced → Website Data).
 

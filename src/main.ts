@@ -13,7 +13,7 @@ import { SkidMarks } from "./world/skidmarks";
 import { AudioSystem } from "./audio/audio";
 import { registerSW } from "./pwa/register";
 
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
