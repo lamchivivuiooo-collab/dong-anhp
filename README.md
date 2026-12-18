@@ -32,11 +32,23 @@ Game lái xe 2D góc nhìn từ trên xuống (top-down) khu vực **Uy Nỗ –
 
 ## Đưa lên GitHub Pages bằng CHỈ iPhone (không cần máy tính)
 
-Bạn chỉ cần Safari + app GitHub (hoặc github.com trên Safari). Có **2 cách** — Cách A là dễ nhất.
+Bạn chỉ cần Safari + app GitHub (hoặc github.com trên Safari).
+
+> ⚠️ **Quan trọng — lý do game từng bị vỡ giao diện (chữ serif, nút không bấm được):**
+> GitHub Pages chạy **thư mục gốc** của repo. File `index.html` ở gốc phải là bản đã build,
+> KHÔNG phải bản nguồn (bản nguồn nạp `src/main.ts` — TypeScript mà trình duyệt không chạy được,
+> nên CSS + JS đều không tải, mọi nút chết). Trong repo này:
+> - `index.html` (gốc) = trang chủ, **tự chuyển vào `dist/`** — đây là file đang được Pages phục vụ.
+> - `src/index.html` = giao diện game, là entry cho `npm run build` (máy tính mới cần).
+> - `dist/` = bản build hoàn chỉnh, chạy trực tiếp.
+>
+> Nếu bạn từng tải **toàn bộ** dự án lên repo (gồm cả `src/`, `public/`, `package.json`) và mở trang
+> thấy chữ như mặc định + mọi nút không tác dụng — chỉ cần **ghi đè file `index.html` ở gốc**
+> bằng file `index.html` trong ZIP sửa lỗi này, trang sẽ tự vào `dist/` và chạy đúng.
 
 ### Cách A — Không cần build (khuyên dùng)
 
-Trong ZIP này đã có sẵn thư mục **`dist/`** chứa bản build hoàn chỉnh. Bạn chỉ cần đưa **toàn bộ file bên trong `dist/`** lên repository.
+Trong ZIP đã có sẵn thư mục **`dist/`** chứa bản build hoàn chỉnh. Bạn cần đưa **toàn bộ file bên trong `dist/`** lên repository, **và** file `index.html` (trang chủ, nằm ở gốc ZIP) lên gốc repo.
 
 1. **Tải ZIP** về iPhone (Files app tự giải nén thành thư mục `dong-anh-driving-simulator`).
 2. **Tạo repository** trên github.com (Safari):
@@ -44,6 +56,7 @@ Trong ZIP này đã có sẵn thư mục **`dist/`** chứa bản build hoàn ch
    - Đặt tên bất kỳ, ví dụ `dong-anh-driving-simulator`, để **Public**, bấm **Create repository**.
 3. **Upload file**:
    - Trong trang repository, bấm **Add file → Upload files**.
+   - Tải lên **file `index.html` ở gốc** ZIP (trang chủ tự chuyển vào dist).
    - Mở Files app, vào thư mục đã giải nén → vào **`dist/`**.
    - Chọn **tất cả file và thư mục bên trong dist** (`index.html`, `game.js`, `index.css`, các file `map*.jpg`, `sw.js`, `manifest.webmanifest`, thư mục `icons`) và upload.
      - Lưu ý: upload **nội dung bên trong** `dist/`, không upload chính thư mục `dist`.
@@ -66,7 +79,7 @@ Nếu bạn upload **toàn bộ** nội dung ZIP (gồm cả `src/`, `package.js
 
 ### Cập nhật game về sau (không cần tạo repo mới)
 
-- **Cách A**: vào repo → Add file → Upload files → chọn các file mới trong `dist/` (giữ nguyên tên file cũ để ghi đè) → Commit. Nếu file không đổi tên (`game.js`, `index.html`…), trình duyệt người chơi sẽ nhận được thông báo **"Có phiên bản mới"** nhờ Service Worker (phiên bản nằm trong `sw.js`, tăng `VERSION` lên `v1.0.1`… khi muốn ép cập nhật).
+- **Cách A**: vào repo → Add file → Upload files → chọn các file mới (giữ nguyên tên file cũ để ghi đè — với bản sửa lỗi chỉ cần up đúng các file trong ZIP `dong-anh-fix.zip` vào **đúng thư mục tương ứng** của repo, ví dụ `game.js` vào `dist/`, `main.ts` vào `src/`) → Commit. Nếu file không đổi tên (`game.js`, `index.html`…), trình duyệt người chơi sẽ nhận được thông báo **"Có phiên bản mới"** nhờ Service Worker (phiên bản nằm trong `sw.js`, tăng `VERSION` lên `v1.0.2`… khi muốn ép cập nhật).
 - **Cách B**: chỉ cần upload lại source vào repo, GitHub Actions tự build và deploy lại.
 
 > Lưu ý: GitHub Pages mất ~1 phút để cập nhật. Nếu game vẫn cũ, tắt mở lại Safari hoặc xóa cache trang (Settings Safari → Advanced → Website Data).
@@ -85,16 +98,17 @@ npm run preview  # chạy thử bản build
 ## Cấu trúc dự án
 
 ```
-├── index.html              # trang chính + UI (menu, HUD, pause, settings)
+├── index.html              # TRANG CHỦ repo (Pages phục vụ file này) — tự chuyển vào ./dist/
 ├── package.json            # Vite + TypeScript
 ├── tsconfig.json
-├── vite.config.ts          # base './' + output phẳng (thân thiện upload iPhone)
+├── vite.config.ts          # base './' + output phẳng + entry = src/index.html
 ├── public/                 # tài nguyên tĩnh (copy nguyên vào dist khi build)
 │   ├── sw.js               # service worker (offline + cập nhật)
 │   ├── manifest.webmanifest
 │   ├── icons/              # icon PWA 192/512/maskable/apple-touch
 │   └── map*.jpg            # 11 tile bản đồ 3 mức zoom (tổng ~2 MB)
 ├── src/
+│   ├── index.html          # HTML giao diện game (menu, HUD, pause, settings) — entry build
 │   ├── main.ts             # điều phối chính
 │   ├── styles.css
 │   ├── data.ts             # nạp dữ liệu bản đồ (inline vào bundle)
@@ -105,7 +119,7 @@ npm run preview  # chạy thử bản build
 │   ├── world/              # tiles, labels, skid marks
 │   ├── audio/              # âm thanh WebAudio
 │   └── pwa/                # đăng ký service worker
-├── dist/                   # BẢN BUILD SẴN SÀNG (đưa thư mục này lên GitHub Pages)
+├── dist/                   # BẢN BUILD SẴN SÀNG (Pages chạy nội dung này qua trang chủ)
 ├── tools/                  # pipeline Python xử lý ảnh + dữ liệu (tham khảo)
 └── .github/workflows/deploy.yml
 ```

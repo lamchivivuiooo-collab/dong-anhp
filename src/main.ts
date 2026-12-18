@@ -55,6 +55,13 @@ function resize() {
 }
 window.addEventListener("resize", resize);
 window.addEventListener("orientationchange", () => setTimeout(resize, 120));
+// Safari iOS: thanh địa chỉ / xoay máy đôi khi không fire window.resize
+// mà fire visualViewport.resize — lắng nghe cả hai để canvas luôn đúng kích thước.
+if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
+// Safari iOS: chặn pinch-zoom của TRANG web (trình duyệt chiếm cử chỉ hai ngón),
+// game tự xử lý pinch zoom trên canvas riêng. Không ảnh hưởng desktop.
+document.addEventListener("gesturestart", (e) => e.preventDefault());
+document.addEventListener("gesturechange", (e) => e.preventDefault());
 
 // ---------- settings ----------
 const settings = {
