@@ -1,1 +1,124 @@
-# dong-anhp
+# Dong Anh Driving Simulator
+
+Game lái xe 2D góc nhìn từ trên xuống (top-down) khu vực **Uy Nỗ – Chợ Tó – Cổ Loa – Đông Anh, Hà Nội**, dùng chính 5 ảnh Apple Maps do người dùng cung cấp làm nền bản đồ, dữ liệu đường/nhà/ao hồ từ OpenStreetMap. Chơi trực tiếp trên **iPhone (Safari)** hoặc máy tính, **không cần cài đặt gì**.
+
+> Bản đồ nền là ảnh chụp Apple Maps do người dùng tự cung cấp (chỉ dùng cho mục đích cá nhân, phi thương mại). Dữ liệu đường, nhà, ao hồ: © OpenStreetMap contributors (ODbL).
+
+---
+
+## Tính năng
+
+- Bản đồ thật khu vực Uy Nỗ – Chợ Tó – Thượng Oai – Cổ Loa (diện tích ~0,85 × 1,37 km), ghép từ 5 ảnh đã căn chỉnh địa lý (sai số ≤ 5 m).
+- 3 mức độ phân giải tile, tải lười (lazy load), cache offline đầy đủ.
+- Vật lý xe: tăng tốc, giảm tốc, phanh, lùi, phanh tay, đánh lái / drift, quán tính, ma sát, va chạm.
+- Va chạm với **nhà, ao hồ, tường rào** — nhà được trích xuất từ ảnh (mái đỏ) + dữ liệu OSM, ao hồ từ OSM + nhận diện ảnh.
+- Camera bám xe mượt, nhìn trước hướng xe, 3 chế độ camera (nút **CAM** / phím **C**).
+- Zoom: hai ngón tay (pinch), chuột, nút +/−, nút reset zoom.
+- Nhãn thông minh theo mức zoom: tên vùng (UY NỖ, THƯỢNG OAI…), tên đường, địa điểm.
+- Điều khiển PC: **WASD / phím mũi tên**, **Space** phanh tay, **Shift** tăng tốc, **R** reset xe, **C** đổi camera, **+/−** zoom, **P/Esc** tạm dừng.
+- Điều khiển cảm ứng: nút trái/phải, ga, phanh, phanh tay — hỗ trợ giữ liên tục và đa điểm chạm.
+- Đồng hồ tốc độ km/h, âm thanh động cơ/rít lốp/va chạm tổng hợp (WebAudio, không cần file).
+- PWA đầy đủ: cài lên màn hình chính, chạy offline, tự thông báo khi có phiên bản mới.
+- Hỗ trợ cả chiều dọc và ngang, safe area (tai thỏ / Dynamic Island).
+
+## Cách chơi
+
+1. Mở trang web → bấm **PLAY**.
+2. Trên điện thoại: giữ nút **▲** để tăng tốc, **▼** phanh (giữ khi dừng = lùi), **◀ ▶** đánh lái, **P** phanh tay (drift).
+3. Trên máy tính: **W/S** ga/phanh-lùi, **A/D** lái, **Space** phanh tay, **Shift** tăng tốc.
+4. Nút **RST** đưa xe về đúng giữa đường gần nhất nếu "kẹt".
+
+---
+
+## Đưa lên GitHub Pages bằng CHỈ iPhone (không cần máy tính)
+
+Bạn chỉ cần Safari + app GitHub (hoặc github.com trên Safari). Có **2 cách** — Cách A là dễ nhất.
+
+### Cách A — Không cần build (khuyên dùng)
+
+Trong ZIP này đã có sẵn thư mục **`dist/`** chứa bản build hoàn chỉnh. Bạn chỉ cần đưa **toàn bộ file bên trong `dist/`** lên repository.
+
+1. **Tải ZIP** về iPhone (Files app tự giải nén thành thư mục `dong-anh-driving-simulator`).
+2. **Tạo repository** trên github.com (Safari):
+   - Đăng nhập → nút **+** (góc trên phải) → **New repository**.
+   - Đặt tên bất kỳ, ví dụ `dong-anh-driving-simulator`, để **Public**, bấm **Create repository**.
+3. **Upload file**:
+   - Trong trang repository, bấm **Add file → Upload files**.
+   - Mở Files app, vào thư mục đã giải nén → vào **`dist/`**.
+   - Chọn **tất cả file và thư mục bên trong dist** (`index.html`, `game.js`, `index.css`, các file `map*.jpg`, `sw.js`, `manifest.webmanifest`, thư mục `icons`) và upload.
+     - Lưu ý: upload **nội dung bên trong** `dist/`, không upload chính thư mục `dist`.
+   - Bấm **Commit changes**.
+4. **Bật GitHub Pages**:
+   - Vào **Settings** (trong repo) → **Pages** (mục bên trái).
+   - Mục **Build and deployment → Source** chọn **Deploy from a branch**.
+   - Mục **Branch** chọn **main** (hoặc `master`) và thư mục **/(root)** → **Save**.
+5. Chờ 1–3 phút, reload trang Pages → thấy dòng xanh **"Your site is live at …"**.
+6. Mở link trên Safari (dạng `https://<tên-đăng-nhập>.github.io/<tên-repo>/`) → game chạy.
+7. **Thêm vào màn hình chính**: nút Share → **Add to Home Screen** → game sẽ mở full-screen như app thật (standalone), chơi được cả khi offline.
+
+### Cách B — Có build tự động bằng GitHub Actions
+
+Nếu bạn upload **toàn bộ** nội dung ZIP (gồm cả `src/`, `package.json`, `.github/workflows/deploy.yml`) thì repository đã có sẵn workflow `.github/workflows/deploy.yml`:
+
+1. Upload toàn bộ file/thư mục trong ZIP lên repo (giống bước 3 ở trên, nhưng chọn **tất cả**).
+2. Vào **Settings → Pages → Build and deployment → Source** chọn **GitHub Actions**.
+3. Mỗi lần push code mới, Actions tự build và deploy. Xem tiến trình ở tab **Actions**.
+
+### Cập nhật game về sau (không cần tạo repo mới)
+
+- **Cách A**: vào repo → Add file → Upload files → chọn các file mới trong `dist/` (giữ nguyên tên file cũ để ghi đè) → Commit. Nếu file không đổi tên (`game.js`, `index.html`…), trình duyệt người chơi sẽ nhận được thông báo **"Có phiên bản mới"** nhờ Service Worker (phiên bản nằm trong `sw.js`, tăng `VERSION` lên `v1.0.1`… khi muốn ép cập nhật).
+- **Cách B**: chỉ cần upload lại source vào repo, GitHub Actions tự build và deploy lại.
+
+> Lưu ý: GitHub Pages mất ~1 phút để cập nhật. Nếu game vẫn cũ, tắt mở lại Safari hoặc xóa cache trang (Settings Safari → Advanced → Website Data).
+
+---
+
+## Chạy source code (máy tính, không bắt buộc)
+
+```bash
+npm install
+npm run dev      # chạy thử tại http://localhost:5173
+npm run build    # xuất bản build vào dist/
+npm run preview  # chạy thử bản build
+```
+
+## Cấu trúc dự án
+
+```
+├── index.html              # trang chính + UI (menu, HUD, pause, settings)
+├── package.json            # Vite + TypeScript
+├── tsconfig.json
+├── vite.config.ts          # base './' + output phẳng (thân thiện upload iPhone)
+├── public/                 # tài nguyên tĩnh (copy nguyên vào dist khi build)
+│   ├── sw.js               # service worker (offline + cập nhật)
+│   ├── manifest.webmanifest
+│   ├── icons/              # icon PWA 192/512/maskable/apple-touch
+│   └── map*.jpg            # 11 tile bản đồ 3 mức zoom (tổng ~2 MB)
+├── src/
+│   ├── main.ts             # điều phối chính
+│   ├── styles.css
+│   ├── data.ts             # nạp dữ liệu bản đồ (inline vào bundle)
+│   ├── data/gamedata.json  # roads/obstacles/labels/tiles (từ pipeline Python)
+│   ├── core/               # loop, input, camera
+│   ├── vehicle/            # vật lý xe + sprite
+│   ├── physics/            # spatial grid + va chạm
+│   ├── world/              # tiles, labels, skid marks
+│   ├── audio/              # âm thanh WebAudio
+│   └── pwa/                # đăng ký service worker
+├── dist/                   # BẢN BUILD SẴN SÀNG (đưa thư mục này lên GitHub Pages)
+├── tools/                  # pipeline Python xử lý ảnh + dữ liệu (tham khảo)
+└── .github/workflows/deploy.yml
+```
+
+## Giới hạn đã ghi nhận (minh bạch)
+
+- Độ phân giải nền bản đồ giới hạn bởi ảnh gốc (0,35 m/px). Zoom gần nhất sẽ hơi mờ — đây là giới hạn nguồn ảnh, không phải lỗi.
+- Nhà ở được phát hiện tự động từ **mái đỏ** trên ảnh + OSM; nhà có mái màu khác (tôn xám/xanh) có thể chưa có va chạm.
+- Toàn bộ game là 2D thuần (Canvas 2D), không dùng WebGL/3D.
+- Không có thiết bị iPhone thật trong môi trường phát triển — đã kiểm thử bằng trình duyệt mô phỏng iPhone (viewport, touch, safe area). Trên iPhone thật nếu gặp vấn đề hiển thị, vui lòng phản hồi kèm ảnh chụp.
+
+## Bản quyền
+
+- Dữ liệu đường/nhà/ao hồ: © **OpenStreetMap contributors**, giấy phép ODbL — bắt buộc ghi nhận nguồn (đã có trong game và file này).
+- Ảnh nền bản đồ: 5 ảnh chụp Apple Maps do người dùng cung cấp — dùng cho dự án cá nhân, phi thương mại; bản quyền ảnh thuộc Apple Inc.
+- Code của dự án: MIT.

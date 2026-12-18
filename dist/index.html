@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#10151c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DongAnh Drive" />
+  <meta name="description" content="Game lái xe 2D khu vực Uy Nỗ - Chợ Tó - Cổ Loa, Đông Anh, Hà Nội. Chơi trực tiếp trên điện thoại, không cần cài đặt." />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <title>Dong Anh Driving Simulator</title>
+  <script type="module" crossorigin src="./game.js"></script>
+  <link rel="stylesheet" crossorigin href="./index.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Màn hình chính -->
+  <div id="menu" class="screen">
+    <div class="menu-inner">
+      <div class="logo-badge">DA</div>
+      <h1 class="title">DONG ANH</h1>
+      <div class="subtitle">DRIVING&nbsp;SIMULATOR</div>
+      <div class="tagline">Uy Nỗ &bull; Chợ Tó &bull; Cổ Loa &bull; Đông Anh</div>
+      <button id="btnPlay" class="btn-play">PLAY</button>
+      <div class="load-wrap"><div id="loadBar"></div><div id="loadText">Đang tải…</div></div>
+      <div class="menu-hint">iPhone: giữ dọc hoặc xoay ngang đều chơi được<br/>Máy tính: WASD / phím mũi tên &bull; Space phanh tay</div>
+      <div class="credits">Bản đồ nền: ảnh Apple Maps do người dùng cung cấp &bull; Dữ liệu đường &amp; nhà: &copy; OpenStreetMap contributors (ODbL)</div>
+    </div>
+  </div>
+
+  <!-- HUD trong game -->
+  <div id="hud" class="hidden">
+    <div id="topbar">
+      <div id="speedBox"><span id="speedVal">0</span><span class="unit">km/h</span></div>
+      <div class="topbtns">
+        <button id="btnCam" class="hbtn" title="Đổi camera (C)">CAM</button>
+        <button id="btnZoomOut" class="hbtn" title="Thu nhỏ (-)">&minus;</button>
+        <button id="btnZoomIn" class="hbtn" title="Phóng to (+)">+</button>
+        <button id="btnResetZoom" class="hbtn" title="Zoom mặc định">&#9678;</button>
+        <button id="btnSound" class="hbtn" title="Âm thanh">SND</button>
+        <button id="btnResetCar" class="hbtn" title="Reset xe (R)">RST</button>
+        <button id="btnPause" class="hbtn" title="Tạm dừng (P)">&#10073;&#10073;</button>
+      </div>
+    </div>
+
+    <div id="touchControls">
+      <div class="tc-left">
+        <button id="tLeft" class="tbtn arrow">&#9664;</button>
+        <button id="tRight" class="tbtn arrow">&#9654;</button>
+      </div>
+      <div class="tc-right">
+        <button id="tHand" class="tbtn small">P</button>
+        <button id="tBrake" class="tbtn" title="Phanh / lùi">&#9660;</button>
+        <button id="tGas" class="tbtn" title="Tăng tốc">&#9650;</button>
+      </div>
+    </div>
+
+    <div id="toast" class="hidden">Có phiên bản mới — chạm để cập nhật</div>
+  </div>
+
+  <!-- Pause -->
+  <div id="pauseOverlay" class="screen hidden">
+    <div class="panel">
+      <h2>Tạm dừng</h2>
+      <button id="btnResume" class="btn-row primary">Tiếp tục</button>
+      <button id="btnResetPos" class="btn-row">Đưa xe về đường</button>
+      <button id="btnSettings" class="btn-row">Cài đặt</button>
+      <button id="btnQuit" class="btn-row">Về màn hình chính</button>
+      <div class="credits small">© OpenStreetMap contributors (ODbL) &bull; Ảnh nền: Apple Maps (người dùng cung cấp)</div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div id="settingsOverlay" class="screen hidden">
+    <div class="panel">
+      <h2>Cài đặt</h2>
+      <label class="row"><input type="checkbox" id="setSound" checked /> Âm thanh</label>
+      <label class="row"><input type="checkbox" id="setLabels" checked /> Tên đường / địa điểm</label>
+      <label class="row"><input type="checkbox" id="setHiRes" checked /> Độ phân giải cao (tắt nếu máy yếu)</label>
+      <div class="row">
+        <span>Nhãn hiển thị</span>
+        <span id="lblState" class="pill">BẬT</span>
+      </div>
+      <button id="btnSettingsBack" class="btn-row primary">Xong</button>
+      <div class="credits small">Phiên bản <span id="verText">1.0</span></div>
+    </div>
+  </div>
+
+</body>
+</html>
