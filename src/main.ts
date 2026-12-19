@@ -1,28 +1,24 @@
-// Dong Anh DESTRUCTION SANDBOX — điều phối chính.
-// Nâng cấp từ driving simulator: lái xe + chọn bom + thả bom + nổ + phá hủy
-// bản đồ + dân số NPC + thống kê realtime + RESET WORLD. Toàn bộ hệ thống lái
-// xe, camera, vật lý, bản đồ gốc được giữ nguyên.
+// Dong Anh DESTRUCTION SANDBOX v1.2 — mô phỏng phá hủy từ trên cao.
+// KHÔNG còn lái xe: người chơi tự do di chuyển góc nhìn trên bản đồ,
+// chạm/click vào vị trí bất kỳ để thả bom, theo dõi dân số & công trình,
+// khôi phục thế giới bằng một nút. Toàn bộ hệ thống bom/nổ/phá hủy/dân số
+// giữ kiến trúc cũ, nâng cấp hiệu ứng và điều khiển camera tự do.
 import "./styles.css";
 import { DATA, findSpawn, WORLD_W, WORLD_H } from "./data";
 import { Loop } from "./core/loop";
 import { InputSystem } from "./core/input";
-import { Camera, CAMERA_MODE_NAMES } from "./core/camera";
-import { Vehicle, SEDAN } from "./vehicle/vehicle";
-import { renderCarSprite, type CarSprite } from "./vehicle/sprite";
-import { PhysicsWorld } from "./physics/collision";
+import { Camera } from "./core/camera";
 import { TileSystem } from "./world/tiles";
 import { LabelSystem } from "./world/labels";
-import { SkidMarks } from "./world/skidmarks";
-import { AudioSystem } from "./audio/audio";
+import { EffectsAudio } from "./audio/effects";
 import { registerSW } from "./pwa/register";
 import { BombSystem, type BombType } from "./weapons/bombs";
 import { ExplosionEffects } from "./weapons/effects";
 import { DestructionWorld } from "./weapons/destruction";
 import { PopulationSystem } from "./npc/population";
-import { EffectsAudio } from "./audio/effects";
 import { BombPanelUI } from "./ui/bombpanel";
 
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -33,31 +29,28 @@ const menu = $("menu");
 const hud = $("hud");
 const loadBar = $("loadBar");
 const loadText = $("loadText");
-const speedVal = $("speedVal");
 const toast = $("toast");
 const pauseOverlay = $("pauseOverlay");
 const settingsOverlay = $("settingsOverlay");
+const hintBar = $("hintBar");
 
 const input = new InputSystem(document.body);
-const camera = new Camera(canvas);
+const camera = new Camera();
 const tiles = new TileSystem();
 const labels = new LabelSystem();
-const skids = new SkidMarks();
-const audio = new AudioSystem();
-const physics = new PhysicsWorld();
-const car = new Vehicle(SEDAN);
-let carSprite: CarSprite | null = null;
+const fxAudio = new EffectsAudio();
 
 // ---------- hệ thống destruction sandbox ----------
 const bombs = new BombSystem();
 const effects = new ExplosionEffects();
 const destruction = new DestructionWorld();
 const population = new PopulationSystem();
-const fxAudio = new EffectsAudio();
 const POPULATION_TOTAL = 2000;
 let bombsDropped = 0;
+let firstExplosion = false;
 const bombUI = new BombPanelUI();
 
+// điểm giữa khu phố (gần Chợ Tó) — vị trí camera khởi đầu
 const spawn = findSpawn();
 let state: "menu" | "loading" | "play" | "pause" = "menu";
 let dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -77,10 +70,40 @@ window.addEventListener("orientationchange", () => setTimeout(resize, 120));
 // Safari iOS: thanh địa chỉ / xoay máy đôi khi không fire window.resize
 // mà fire visualViewport.resize — lắng nghe cả hai để canvas luôn đúng kích thước.
 if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
-// Safari iOS: chặn pinch-zoom của TRANG web (trình duyệt chiếm cử chỉ hai ngón),
-// game tự xử lý pinch zoom trên canvas riêng. Không ảnh hưởng desktop.
-document.addEventListener("gesturestart", (e) => e.preventDefault());
-document.addEventListener("gesturechange", (e) => e.preventDefault());
+
+// =====================================================================
+// CHẶN ZOOM CỦA TRÌNH DUYỆT (Safari iOS phóng to cả trang khi dùng nhiều
+// ngón) — sửa tận gốc, tách bạch rõ hai hệ thống:
+//   1) Zoom TRANG web (trình duyệt): chặn bằng toàn bộ các lớp dưới đây.
+//      iOS Safari >= 10 bỏ qua "user-scalable=no" trong viewport meta, nên
+//      phải chặn bằng sự kiện: gesturestart/gesturechange (Safari), touchmove
+//      non-passive (chuẩn W3C), và chặn double-tap zoom.
+//   2) Zoom BẢN ĐỒ trong game: xử lý riêng bằng Pointer Events trên canvas
+//      (pinch hai ngón neo theo điểm giữa) — KHÔNG bị ảnh hưởng bởi lớp chặn
+//      phía dưới vì preventDefault không làm mất các sự kiện pointer/touch,
+//      chỉ tắt hành vi mặc định của trình duyệt.
+// =====================================================================
+document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
+document.addEventListener("gesturechange", (e) => e.preventDefault(), { passive: false });
+document.addEventListener("gestureend", (e) => e.preventDefault(), { passive: false });
+// pinch trang web: mọi cử chạm >= 2 ngón bất kể đang ở đâu đều bị chặn
+document.addEventListener("touchmove", (e) => {
+  if (e.touches.length >= 2) e.preventDefault();
+}, { passive: false });
+// double-tap zoom trang web: chặn khi hai lần chạm cách nhau < 320 ms
+let lastTouchEnd = 0;
+document.addEventListener("touchend", (e) => {
+  const now = Date.now();
+  if (now - lastTouchEnd <= 320) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });
+// canvas là mặt game: chặn mọi hành vi chạm mặc định (kể cả nhấn giữ → menu iOS)
+canvas.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+canvas.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+canvas.addEventListener("touchend", (e) => e.preventDefault(), { passive: false });
+canvas.addEventListener("touchcancel", (e) => e.preventDefault(), { passive: false });
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: false });
 
 // ---------- settings ----------
 const settings = {
@@ -94,100 +117,169 @@ function loadSettings() {
     if (raw) Object.assign(settings, JSON.parse(raw));
   } catch { /* ignore */ }
   labels.enabled = settings.labels;
-  audio.setEnabled(settings.sound);
   fxAudio.enabled = settings.sound;
 }
 function saveSettings() {
   try { localStorage.setItem("dads-settings", JSON.stringify(settings)); } catch { /* ignore */ }
 }
 
-// ---------- input: touch buttons ----------
-function bindHold(id: string, set: (v: boolean) => void) {
-  const el = $(id);
-  const down = (e: PointerEvent) => {
-    e.preventDefault();
-    el.setPointerCapture?.(e.pointerId);
-    set(true);
-    el.classList.add("active");
-  };
-  const up = (e: PointerEvent) => {
-    e.preventDefault();
-    set(false);
-    el.classList.remove("active");
-  };
-  el.addEventListener("pointerdown", down);
-  el.addEventListener("pointerup", up);
-  el.addEventListener("pointercancel", up);
-  el.addEventListener("lostpointercapture", () => { set(false); el.classList.remove("active"); });
-}
-bindHold("tLeft", (v) => (input.touch.left = v));
-bindHold("tRight", (v) => (input.touch.right = v));
-bindHold("tGas", (v) => (input.touch.gas = v));
-bindHold("tBrake", (v) => (input.touch.brake = v));
-bindHold("tHand", (v) => (input.touch.hand = v));
+// =====================================================================
+// ĐIỀU KHIỂN CAMERA + CHỌN MỤC TIÊU (Pointer Events thống nhất chuột/cảm ứng)
+// - Kéo một ngón / chuột trái giữ kéo: pan camera (1:1 mượt, có quán tính).
+// - Hai ngón: pinch zoom neo theo điểm giữa hai ngón (không trôi màn hình).
+// - Con lăn chuột: zoom neo theo con trỏ.
+// - Chạm/ngắn hoặc click ngắn (không kéo): THẢ BOM tại điểm đó (toạ độ thế
+//   giới được quy đổi chính xác từ màn hình qua camera.zoom + camera tâm).
+// - Kéo dài/pan KHÔNG bao giờ kích hoạt thả bom; nút UI nằm trên HUD riêng
+//   nên chạm vào nút không trượt xuống canvas.
+// =====================================================================
+interface Ptr { x: number; y: number; sx: number; sy: number; t: number; }
+const pointers = new Map<number, Ptr>();
+let gesture: "idle" | "tap" | "pan" | "pinch" = "idle";
+let tapCandidate: { x: number; y: number; sx: number; sy: number; t: number } | null = null;
 
-// pinch zoom trên canvas
-canvas.addEventListener("touchstart", (e) => {
-  if (e.touches.length === 2) {
-    cancelLongPress();
-    camera.pinchStart(Math.hypot(
-      e.touches[0].clientX - e.touches[1].clientX,
-      e.touches[0].clientY - e.touches[1].clientY,
-    ));
-  }
-}, { passive: true });
-canvas.addEventListener("touchmove", (e) => {
-  if (e.touches.length === 2) {
-    camera.pinchMove(Math.hypot(
-      e.touches[0].clientX - e.touches[1].clientX,
-      e.touches[0].clientY - e.touches[1].clientY,
-    ));
-  }
-}, { passive: true });
-canvas.addEventListener("touchend", () => camera.pinchEnd(), { passive: true });
-canvas.addEventListener("wheel", (e) => camera.wheel(e.deltaY), { passive: true });
-canvas.addEventListener("pointerdown", () => { if (state === "play") { audio.start(); fxAudio.start(); } }, { once: true });
+const TAP_MAX_MS = 400;     // thời gian tối đa của một "chạm ngắn"
+const TAP_MAX_DRIFT = 10;   // px CSS: cho phép lệch nhẹ khi tap
 
-// ---------- chọn mục tiêu bằng chuột / nhấn giữ ----------
-// Máy tính: click trái lên bản đồ = thả bom vào điểm đó.
-// Điện thoại: nhấn GIỮ ~450 ms lên bản đồ = thả bom vào điểm đó.
-// (nhấn ngắn + hai ngón pinch vẫn giữ nguyên hành vi zoom/camera cũ)
-let lpTimer = 0;
-let lpStart = { x: 0, y: 0 };
-function cancelLongPress() {
-  if (lpTimer) { clearTimeout(lpTimer); lpTimer = 0; }
+function activePointers(): Ptr[] {
+  const out: Ptr[] = [];
+  pointers.forEach((p) => out.push(p));
+  return out;
 }
-function screenToWorld(sx: number, sy: number): { x: number; y: number } {
-  return {
-    x: camera.x + (sx - window.innerWidth / 2) / camera.zoom,
-    y: camera.y + (sy - window.innerHeight / 2) / camera.zoom,
-  };
-}
+
 canvas.addEventListener("pointerdown", (e) => {
   if (state !== "play") return;
   if (bombUI.isOpen() || bombUI.isConfirmOpen()) return;
-  if (e.pointerType === "mouse") {
-    if (e.button !== 0) return;
-    const w = screenToWorld(e.clientX, e.clientY);
-    dropBombAt(w.x, w.y, true);
-  } else {
-    // cảm ứng: chờ 450 ms, hủy nếu kéo tay hoặc thêm ngón
-    lpStart = { x: e.clientX, y: e.clientY };
-    cancelLongPress();
-    lpTimer = window.setTimeout(() => {
-      lpTimer = 0;
-      const w = screenToWorld(lpStart.x, lpStart.y);
-      dropBombAt(w.x, w.y, true);
-    }, 450);
+  fxAudio.start();
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  // đang pinch thì ngón thêm vào không đổi trạng thái gesture
+  const p: Ptr = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() };
+  pointers.set(e.pointerId, p);
+  try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+  const n = pointers.size;
+  if (n === 2) {
+    // vào pinch: hủy tap đang chờ
+    tapCandidate = null;
+    gesture = "pinch";
+    const [a, b] = activePointers();
+    camera.pinchStart(Math.hypot(a.x - b.x, a.y - b.y), (a.x + b.x) / 2, (a.y + b.y) / 2);
+  } else if (n === 1) {
+    gesture = "tap";
+    tapCandidate = { x: p.x, y: p.y, sx: p.x, sy: p.y, t: p.t };
   }
 });
+
 canvas.addEventListener("pointermove", (e) => {
-  if (e.pointerType !== "mouse" && lpTimer) {
-    if (Math.hypot(e.clientX - lpStart.x, e.clientY - lpStart.y) > 14) cancelLongPress();
+  const p = pointers.get(e.pointerId);
+  if (!p || state !== "play") return;
+  const dx = e.clientX - p.x;
+  const dy = e.clientY - p.y;
+  p.x = e.clientX;
+  p.y = e.clientY;
+
+  if (gesture === "pinch" && pointers.size >= 2) {
+    const [a, b] = activePointers();
+    camera.pinchMove(Math.hypot(a.x - b.x, a.y - b.y), (a.x + b.x) / 2, (a.y + b.y) / 2);
+    return;
+  }
+  if (gesture === "tap" && tapCandidate) {
+    const drift = Math.hypot(p.x - tapCandidate.sx, p.y - tapCandidate.sy);
+    if (drift > 8) { gesture = "pan"; tapCandidate = null; }
+  }
+  if (gesture === "pan") {
+    camera.panBy(-dx / camera.zoom, -dy / camera.zoom);
   }
 });
-canvas.addEventListener("pointerup", cancelLongPress);
-canvas.addEventListener("pointercancel", cancelLongPress);
+
+function releasePointer(e: PointerEvent) {
+  const p = pointers.get(e.pointerId);
+  pointers.delete(e.pointerId);
+  try { canvas.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
+  if (state !== "play") { gesture = "idle"; tapCandidate = null; return; }
+
+  // ngón còn lại sau pinch: kết thúc pinch, không chuyển sang pan (tránh giật)
+  if (gesture === "pinch") {
+    if (pointers.size < 2) {
+      camera.pinchEnd();
+      gesture = "idle";
+      if (pointers.size === 1) pointers.clear();
+    }
+    return;
+  }
+  // tap → thả bom tại đúng điểm đã chạm (không phải vị trí kéo)
+  if (gesture === "tap" && tapCandidate && p) {
+    const dt = performance.now() - tapCandidate.t;
+    const drift = Math.hypot(p.x - tapCandidate.sx, p.y - tapCandidate.sy);
+    if (dt <= TAP_MAX_MS && drift <= TAP_MAX_DRIFT) {
+      const wx = camera.worldX(tapCandidate.sx);
+      const wy = camera.worldY(tapCandidate.sy);
+      // giới hạn vào thế giới
+      dropBombAt(Math.max(4, Math.min(WORLD_W - 4, wx)), Math.max(4, Math.min(WORLD_H - 4, wy)));
+    }
+    tapCandidate = null;
+    gesture = "idle";
+  }
+}
+canvas.addEventListener("pointerup", releasePointer);
+canvas.addEventListener("pointercancel", releasePointer);
+
+// chuột: con lăn zoom neo theo con trỏ
+canvas.addEventListener("wheel", (e) => {
+  if (state !== "play") return;
+  camera.wheel(e.deltaY, e.clientX, e.clientY);
+}, { passive: true });
+
+// =====================================================================
+// THẢ BOM & VỤ NỔ
+// =====================================================================
+function dropBombAt(wx: number, wy: number): boolean {
+  if (state !== "play") return false;
+  const ok = bombs.dropAtTarget(wx, wy, bombUI.selected);
+  if (ok) {
+    bombsDropped++;
+    fxAudio.uiTick();
+    population.panicNear(wx, wy, bombUI.selected.radius * 1.35);
+    flashToast(`${bombUI.selected.name} — mục tiêu đã đánh dấu, bom đang rơi…`, 1200);
+  } else {
+    flashToast("Quá nhiều bom đang rơi — chờ chút!", 1200);
+  }
+  return ok;
+}
+
+function explodeAt(x: number, y: number, type: BombType) {
+  // LOD: chất lượng hiệu ứng theo mức zoom (nhìn xa → ít hạt) + cài đặt hiRes
+  const quality = Math.max(0.4, Math.min(1, (camera.zoom / 1.4) * (settings.hiRes ? 1 : 0.75)));
+  // 1. hiệu ứng hình ảnh + rung camera
+  effects.explode(x, y, {
+    radius: type.radius, debris: type.debris, smoke: type.smoke,
+    shake: type.shake, nuclear: type.nuclear, palette: type.palette, quality,
+  });
+  // 2. phá hủy công trình + sẹo đất
+  destruction.applyBlast(x, y, type);
+  destruction.scorch(x, y, type.crater, type.nuclear);
+  // 3. dân số
+  population.applyBlast(x, y, type);
+  // 4. âm thanh suy hao theo khoảng cách tới camera
+  const d = Math.hypot(x - camera.x, y - camera.y);
+  const dn = Math.min(1, d / 700);
+  const pan = Math.max(-1, Math.min(1, (x - camera.x) / 320));
+  const size = Math.min(1, type.radius / 250);
+  fxAudio.boom(size, dn, pan);
+  fxAudio.crumble(size, dn, pan);
+  if (type.radius >= 70) fxAudio.fire(size, dn, pan);
+  // 5. ẩn gợi ý thao tác sau vụ nổ đầu tiên
+  if (!firstExplosion) {
+    firstExplosion = true;
+    hintBar.classList.add("gone");
+  }
+}
+
+bombs.onRelease = (x, y, type) => {
+  const d = Math.hypot(x - camera.x, y - camera.y);
+  fxAudio.whistle(type.fallTime, Math.min(1, d / 700), Math.max(-1, Math.min(1, (x - camera.x) / 320)), type.whistle);
+};
+bombs.onTrail = (x, y, alt, type) => effects.spawnTrail(x, y, alt, type.palette);
+bombs.onLand = (x, y, type) => explodeAt(x, y, type);
 
 // ---------- HUD buttons ----------
 $("btnPause").addEventListener("click", () => setPause(true));
@@ -202,23 +294,11 @@ $("btnQuit").addEventListener("click", () => {
   bombUI.hideConfirm();
   bombUI.hideHud();
 });
-$("btnResetPos").addEventListener("click", () => {
-  resetCarToRoad();
-  pauseOverlay.classList.add("hidden");
-  state = "play";
-  loop.paused = false;
-});
-$("btnResetCar").addEventListener("click", () => resetCarToRoad());
-$("btnCam").addEventListener("click", () => {
-  const name = camera.cycleMode();
-  flashToast(`Camera: ${name}`, 1100);
-});
 $("btnZoomIn").addEventListener("click", () => camera.zoomBy(1));
 $("btnZoomOut").addEventListener("click", () => camera.zoomBy(-1));
 $("btnResetZoom").addEventListener("click", () => camera.resetZoom());
 $("btnSound").addEventListener("click", () => {
   settings.sound = !settings.sound;
-  audio.setEnabled(settings.sound);
   fxAudio.enabled = settings.sound;
   ($("btnSound") as HTMLButtonElement).style.opacity = settings.sound ? "1" : "0.45";
   saveSettings();
@@ -235,7 +315,6 @@ $("btnSettingsBack").addEventListener("click", () => {
   settings.labels = ($("setLabels") as HTMLInputElement).checked;
   settings.hiRes = ($("setHiRes") as HTMLInputElement).checked;
   labels.enabled = settings.labels;
-  audio.setEnabled(settings.sound);
   fxAudio.enabled = settings.sound;
   $("lblState").textContent = settings.labels ? "BẬT" : "TẮT";
   saveSettings();
@@ -246,70 +325,15 @@ input.onPause = () => {
   if (state === "play") setPause(true);
   else if (state === "pause" && settingsOverlay.classList.contains("hidden")) setPause(false);
 };
-input.onResetCar = () => { if (state === "play") resetCarToRoad(); };
-input.onCamera = () => { if (state === "play") camera.cycleMode(); };
 input.onZoom = (d) => camera.zoomBy(d);
-// ---- destruction sandbox: bàn phím ----
+input.onResetZoom = () => camera.resetZoom();
 input.onBombToggle = () => { if (state === "play") bombUI.toggle(); };
-input.onDropBomb = () => { if (state === "play") dropFromVehicle(); };
 input.onBombSelect = (n) => { bombUI.select(n); };
-
-// ---------- thả bom & vụ nổ ----------
-function dropFromVehicle(): boolean {
-  if (state !== "play") return false;
-  audio.start();
-  fxAudio.start();
-  const ok = bombs.dropFromVehicle(car, bombUI.selected);
-  if (ok) {
-    bombsDropped++;
-    flashToast(`Đã thả ${bombUI.selected.name} — bom đang rơi…`, 1200);
-  } else {
-    flashToast("Quá nhiều bom đang rơi — chờ chút!", 1200);
-  }
-  return ok;
-}
-
-function dropBombAt(wx: number, wy: number, announce: boolean): boolean {
-  if (state !== "play") return false;
-  const ok = bombs.dropAtTarget(wx, wy, bombUI.selected);
-  if (ok) {
-    bombsDropped++;
-    if (announce) flashToast(`${bombUI.selected.name} — mục tiêu đánh dấu trên bản đồ`, 1200);
-  }
-  return ok;
-}
-
-function explodeAt(x: number, y: number, type: BombType) {
-  // 1. hiệu ứng hình ảnh + rung camera
-  effects.explode(x, y, {
-    radius: type.radius, debris: type.debris, smoke: type.smoke,
-    shake: type.shake, nuclear: type.nuclear,
-  });
-  // 2. phá hủy công trình + sẹo đất
-  destruction.applyBlast(x, y, type);
-  destruction.scorch(x, y, type.crater, type.nuclear);
-  // 3. dân số
-  population.applyBlast(x, y, type);
-  // 4. âm thanh suy hao theo khoảng cách tới camera
-  const d = Math.hypot(x - camera.x, y - camera.y);
-  const dn = Math.min(1, d / 700);
-  const pan = Math.max(-1, Math.min(1, (x - camera.x) / 320));
-  const size = Math.min(1, type.radius / 250);
-  fxAudio.boom(size, dn, pan);
-  fxAudio.crumble(size, dn, pan);
-  if (type.radius >= 70) fxAudio.fire(size, dn, pan);
-}
-
-bombs.onRelease = (type) => {
-  const d = Math.hypot(car.x - camera.x, car.y - camera.y);
-  fxAudio.whistle(type.fallTime, Math.min(1, d / 700));
-};
-bombs.onLand = (x, y, type) => explodeAt(x, y, type);
 
 // nút UI bom
 $("btnBomb").addEventListener("click", () => { if (state === "play") bombUI.toggle(); });
-$("btnDrop").addEventListener("click", () => dropFromVehicle());
-$("btnWorld").addEventListener("click", () => bombUI.showConfirm());
+$("btnWorld").addEventListener("click", () => { if (state === "play") bombUI.showConfirm(); });
+$("btnWorldPanel").addEventListener("click", () => { if (state === "play") bombUI.showConfirm(); });
 $("btnWorld2").addEventListener("click", () => { setPause(false); bombUI.showConfirm(); });
 bombUI.onConfirmReset = () => resetWorld();
 bombUI.onUiSound = () => fxAudio.uiTick();
@@ -320,7 +344,7 @@ function resetWorld() {
   destruction.resetAll();
   population.resetAll();
   bombsDropped = 0;
-  flashToast("RESET WORLD — bản đồ & dân số đã khôi phục", 2400);
+  flashToast("KHÔI PHỤC THẾ GIỚI — bản đồ & dân số đã trở về trạng thái ban đầu", 2600);
 }
 
 function setPause(v: boolean) {
@@ -328,6 +352,7 @@ function setPause(v: boolean) {
   state = v ? "pause" : "play";
   loop.paused = v;
   pauseOverlay.classList.toggle("hidden", !v);
+  if (v) bombUI.close();
 }
 
 let toastTimer = 0;
@@ -338,61 +363,14 @@ function flashToast(text: string, ms = 1600) {
   toastTimer = window.setTimeout(() => toast.classList.add("hidden"), ms);
 }
 
-// ---------- reset xe về đường gần nhất ----------
-function resetCarToRoad() {
-  let bx = spawn.x, by = spawn.y, ba = spawn.angle;
-  let bestD = Infinity;
-  for (const r of DATA.roads) {
-    if (r.w < 4) continue;
-    const pts = r.pts;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const [x1, y1] = pts[i];
-      const [x2, y2] = pts[i + 1];
-      const dx = x2 - x1, dy = y2 - y1;
-      const len2 = dx * dx + dy * dy;
-      if (len2 < 1e-6) continue;
-      let t = ((car.x - x1) * dx + (car.y - y1) * dy) / len2;
-      t = Math.max(0, Math.min(1, t));
-      const px = x1 + t * dx, py = y1 + t * dy;
-      const d = Math.hypot(px - car.x, py - car.y);
-      if (d < bestD) {
-        bestD = d;
-        bx = px; by = py; ba = Math.atan2(dy, dx);
-      }
-    }
-  }
-  car.reset(bx, by, ba);
-  camera.x = bx;
-  camera.y = by;
-}
-
 // ---------- vòng lặp ----------
-physics.crashCallback = (imp) => {
-  if (imp > 3.2) audio.crash(imp);
-};
-
 const FIXED = 1 / 120;
 
 function step(dt: number) {
-  const c = input.state;
-  car.onRoad = physics.onRoadAt(car.x, car.y);
-  car.step(dt, c);
-  physics.resolveVehicle(car);
-  // giới hạn trong thế giới
-  car.x = Math.max(2, Math.min(WORLD_W - 2, car.x));
-  car.y = Math.max(2, Math.min(WORLD_H - 2, car.y));
-
-  // vết phanh: vị trí 2 bánh sau
-  const cos = Math.cos(car.angle), sin = Math.sin(car.angle);
-  if (car.skidding > 0.25 && Math.hypot(car.vx, car.vy) > 2.5) {
-    const rx = -cos * car.spec.length * 0.3, ry = -sin * car.spec.length * 0.3;
-    const off = car.spec.width * 0.38;
-    const px = car.x + rx, py = car.y + ry;
-    skids.add(px - sin * off, py + cos * off, px - sin * off - car.vx * dt * 3, py + cos * off - car.vy * dt * 3, car.skidding);
-    skids.add(px + sin * off, py - cos * off, px + sin * off - car.vx * dt * 3, py + cos * off - car.vy * dt * 3, car.skidding);
-  }
-  skids.step(dt);
-  camera.follow(car.x, car.y, car.vx, car.vy, dt);
+  // pan bằng bàn phím (máy tính)
+  const ax = input.panAxis;
+  if (ax.x || ax.y) camera.panKeyboard(dt, ax.x, ax.y);
+  camera.update(dt);       // quán tính + làm mượt zoom
 
   // ---- destruction sandbox ----
   bombs.step(dt);          // bom rơi -> onLand -> explodeAt
@@ -436,59 +414,32 @@ function render(frameDt: number) {
 
   // sẹo đất (vết cháy) — 1 blit
   destruction.drawScorch(ctx, view);
-  // đống đổ nát đè lên nhà bị phá
+  // đổ nát + nhà hư hại đè lên công trình
   destruction.drawRubble(ctx, view);
-  // vết phanh xe
-  skids.draw(ctx);
   // dân số NPC
   population.draw(ctx, view, z);
-  // mảnh vỡ dưới xe
+  // mảnh vỡ + tàn lửa + đốm lửa (dưới khói)
   effects.drawGround(ctx);
 
-  // xe (hiển thị to hơn tỉ lệ bản đồ một chút để dễ nhìn khi lái;
-  // va chạm vẫn dùng kích thước vật lý thật trong physics/collision)
-  if (carSprite) {
-    const s = carSprite;
-    const vis = camera.zoom >= 2.5 ? 1.45 : 1.1;
-    const wW = (s.canvas.width / s.scale) * vis;
-    const wH = (s.canvas.height / s.scale) * vis;
-    ctx.save();
-    ctx.translate(car.x, car.y);
-    ctx.rotate(car.angle + Math.PI / 2);
-    ctx.drawImage(s.canvas, -wW / 2, -wH / 2, wW, wH);
-    ctx.restore();
-  }
-
-  // bóng + thân bom đang rơi (trên xe)
-  bombs.draw(ctx, camera);
+  // dấu mục tiêu + thân bom đang rơi
+  bombs.draw(ctx, camera, view);
   // cầu lửa / lóe sáng / sóng xung kích
   effects.drawAir(ctx);
-  // khói trên cùng
-  effects.drawSmoke(ctx, view);
+  // bụi + khói trên cùng (LOD theo zoom)
+  effects.drawSmoke(ctx, view, Math.max(0.4, Math.min(1, z / 1.2)));
   ctx.restore();
 
-  // âm thanh theo trạng thái
-  const st = input.state;
-  audio.update(
-    Math.min(1, Math.hypot(car.vx, car.vy) / car.spec.vMax),
-    st.gas,
-    car.skidding,
-    state !== "play",
-  );
-
   // nhãn (screen space)
-  labels.draw(ctx, camera, dpr, car.x, car.y);
+  labels.draw(ctx, camera, dpr);
 
   // lóe trắng toàn màn hình (nuclear)
   effects.drawScreenFlash(ctx, wCss, hCss);
 
-  // tốc độ
-  const kmh = Math.round(car.speedKmh);
-  speedVal.textContent = String(kmh);
   ($("btnSound") as HTMLButtonElement).style.opacity = settings.sound ? "1" : "0.45";
 
-  // HUD thống kê (throttle trong bombpanel)
+  // HUD thống kê (throttle trong bombpanel) + trạng thái bom đang rơi
   bombUI.updateStats(population.stats, bombsDropped, destruction.destroyedCount);
+  bombUI.setFlight(bombs.activeCount > 0);
 
   // fps debug ẩn (console)
   fpsAcc += frameDt; fpsN++;
@@ -501,8 +452,6 @@ function render(frameDt: number) {
 const loop = new Loop(FIXED, step, render);
 (window as unknown as Record<string, unknown>).__cam = camera;
 (window as unknown as Record<string, unknown>).__data = DATA;
-(window as unknown as Record<string, unknown>).__physics = physics;
-(window as unknown as Record<string, unknown>).__car = car;
 (window as unknown as Record<string, unknown>).__pop = population;
 loop.paused = true;
 loop.start();
@@ -511,7 +460,6 @@ loop.start();
 async function startLoading() {
   state = "loading";
   loadText.textContent = "Đang tải bản đồ…";
-  carSprite = renderCarSprite(SEDAN);
   await tiles.preloadAround(spawn.x, spawn.y, [1, 2]);
   loadBar.style.width = "100%";
   loadText.textContent = "Sẵn sàng!";
@@ -520,23 +468,19 @@ async function startLoading() {
 
 $("btnPlay").addEventListener("click", async () => {
   if (state === "play") return;
-  audio.start();
   fxAudio.start();
   menu.classList.add("hidden");
   hud.classList.remove("hidden");
   bombUI.showHud();
-  resetCarToRoad();
-  car.reset(spawn.x, spawn.y, spawn.angle);
-  camera.x = spawn.x;
-  camera.y = spawn.y;
-  camera.zoom = 3.4;
-  camera.targetZoom = 3.4;
+  camera.setCenter(spawn.x, spawn.y);
+  camera.zoom = 1.7;
+  camera.targetZoom = 1.7;
   state = "play";
   loop.paused = false;
-  flashToast("WASD / nút cảm ứng để lái — B chọn bom, F thả bom", 2600);
+  flashToast("Chạm vào bản đồ để thả bom — kéo để di chuyển, hai ngón để thu/phóng", 3000);
 });
 
-// hiển thị tiến trình khi preload tile xung quanh spawn
+// hiển thị tiến trình khi preload tile xung quanh khu phố
 tiles.onLoad = (l, total) => {
   const pct = Math.round((l / Math.max(total, 1)) * 100);
   loadBar.style.width = `${pct}%`;
@@ -550,10 +494,8 @@ resize();
 menu.style.backgroundImage =
   `linear-gradient(rgba(10,14,20,0.55), rgba(10,14,20,0.82)), url("./map0_0_0.jpg")`;
 $("verText").textContent = VERSION;
-$("menuVer").textContent = `Phiên bản ${VERSION} — Destruction Sandbox`;
-car.reset(spawn.x, spawn.y, spawn.angle);
-camera.x = spawn.x;
-camera.y = spawn.y;
+$("menuVer").textContent = `Phiên bản ${VERSION} — Destruction Sandbox (không lái xe)`;
+camera.setCenter(spawn.x, spawn.y);
 camera.zoom = 0.75;
 camera.targetZoom = 0.75;
 population.spawn(POPULATION_TOTAL);

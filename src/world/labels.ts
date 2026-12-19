@@ -23,7 +23,7 @@ const AREA_LABELS = [
 export class LabelSystem {
   enabled = true;
 
-  draw(ctx: CanvasRenderingContext2D, cam: Camera, dpr: number, carX: number, carY: number) {
+  draw(ctx: CanvasRenderingContext2D, cam: Camera, dpr: number) {
     if (!this.enabled) return;
     const zdev = cam.zoom * dpr;
     const view = { x: cam.viewLeft, y: cam.viewTop, w: cam.viewWidth, h: cam.viewHeight };
@@ -55,9 +55,6 @@ export class LabelSystem {
       ctx.font = `600 ${fs}px -apple-system, sans-serif`;
       for (const p of DATA.pois) {
         if (p.x < view.x - 30 || p.x > view.x + view.w + 30 || p.y < view.y - 20 || p.y > view.y + view.h + 20) continue;
-        // tránh nhãn đè lên xe
-        const d = Math.hypot(p.x - carX, p.y - carY) * cam.zoom;
-        if (d < 46) continue;
         const sx = cam.sx(p.x), sy = cam.sy(p.y);
         const col = POI_COLORS[p.k] ?? POI_COLORS.default;
         ctx.globalAlpha = alpha;
@@ -96,8 +93,6 @@ export class LabelSystem {
         if (minor && zdev < 1.7) continue;
         if (!isMain && zdev < 1.1) continue;
         if (rl.x < view.x - 20 || rl.x > view.x + view.w + 20 || rl.y < view.y - 20 || rl.y > view.y + view.h + 20) continue;
-        const d = Math.hypot(rl.x - carX, rl.y - carY) * cam.zoom;
-        if (d < 52) continue;
         const sx = cam.sx(rl.x), sy = cam.sy(rl.y);
         const fs = Math.max(9.5, Math.min(12.5, 8 + zdev * 1.2));
         ctx.save();

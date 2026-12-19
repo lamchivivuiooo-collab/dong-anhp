@@ -1,6 +1,6 @@
 // Service worker: cache-first cho mọi tài nguyên cùng nguồn (offline hoàn toàn),
 // có VERSION -> khi thay VERSION, bản mới sẽ kích hoạt và trang hiện toast.
-const VERSION = "v1.1.0";
+const VERSION = "v1.2.0";
 const CACHE = `dads-${VERSION}`;
 
 self.addEventListener("install", (event) => {

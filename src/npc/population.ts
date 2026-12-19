@@ -152,6 +152,22 @@ export class PopulationSystem {
     this.stats.alive = placed;
   }
 
+  // Cảnh báo khu vực sắp bị nổ (bom vừa được thả): NPC trong bán kính bỏ chạy
+  // ngay từ khi bom còn trên trời — tạo cảm giác mô phỏng sống động.
+  panicNear(x: number, y: number, radius: number) {
+    for (const n of this.npcs) {
+      if (!n.alive || n.state === "panic") continue;
+      const d = Math.hypot(n.x - x, n.y - y);
+      if (d > radius) continue;
+      const inv = Math.max(d, 1);
+      n.state = "panic";
+      n.panicT = 3.5 + Math.random() * 3;
+      n.pdx = (n.x - x) / inv + (Math.random() - 0.5) * 0.3;
+      n.pdy = (n.y - y) / inv + (Math.random() - 0.5) * 0.3;
+      n.speed = 3.6 + Math.random() * 1.6;
+    }
+  }
+
   // Áp dụng một vụ nổ lên dân số: chết theo khoảng cách, sống sót thì hoảng loạn
   applyBlast(x: number, y: number, type: BombType) {
     this.explosionsWitnessed++;

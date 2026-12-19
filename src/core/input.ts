@@ -1,22 +1,17 @@
-// Tổng hợp trạng thái điều khiển từ bàn phím + nút cảm ứng.
-export interface ControlState {
-  gas: number;        // 0..1
-  brake: number;      // 0..1 (phanh / lùi)
-  steer: number;      // -1 trái .. +1 phải
-  handbrake: number;  // 0..1
-  boost: boolean;
-}
+// Bàn phím máy tính cho Destruction Sandbox (không còn lái xe):
+// - WASD / mũi tên: pan camera
+// - +/−: zoom, 0: zoom mặc định
+// - B: mở/đóng bảng chọn bom, 1–5: chọn nhanh loại bom
+// - P / Esc: tạm dừng
+export interface PanAxis { x: number; y: number; }
 
 export class InputSystem {
   readonly keys = new Set<string>();
-  readonly touch = { left: false, right: false, gas: false, brake: false, hand: false };
   onPause?: () => void;
-  onResetCar?: () => void;
-  onCamera?: () => void;
   onZoom?: (dir: number) => void;
-  onBombToggle?: () => void;   // B: mở/đóng bảng chọn bom
-  onDropBomb?: () => void;     // F / Enter: thả bom từ xe
-  onBombSelect?: (n: number) => void; // phím 1-5 chọn nhanh loại bom
+  onResetZoom?: () => void;
+  onBombToggle?: () => void;          // B: bảng chọn bom
+  onBombSelect?: (n: number) => void; // phím 1-5
   private el: HTMLElement;
 
   constructor(el: HTMLElement) {
@@ -28,22 +23,18 @@ export class InputSystem {
 
   private keyDown = (e: KeyboardEvent) => {
     if (e.repeat) {
-      if (["+", "-", "="].includes(e.key) || e.code === "Space") e.preventDefault();
+      if (["+", "-", "="].includes(e.key)) e.preventDefault();
       return;
     }
     const k = e.key.toLowerCase();
     this.keys.add(k);
     this.keys.add(e.code);
-    if (e.code === "Space" || k === "arrowup" || k === "arrowdown" || k === "arrowleft" || k === "arrowright") {
-      e.preventDefault();
-    }
+    if (k === "arrowup" || k === "arrowdown" || k === "arrowleft" || k === "arrowright") e.preventDefault();
     if (k === "p" || e.code === "Escape") this.onPause?.();
-    if (k === "r") this.onResetCar?.();
-    if (k === "c") this.onCamera?.();
     if (k === "+" || k === "=") this.onZoom?.(1);
     if (k === "-") this.onZoom?.(-1);
+    if (k === "0") this.onResetZoom?.();
     if (k === "b") this.onBombToggle?.();
-    if (k === "f" || k === "enter") this.onDropBomb?.();
     if (k >= "1" && k <= "5") this.onBombSelect?.(parseInt(k, 10) - 1);
   };
 
@@ -57,14 +48,20 @@ export class InputSystem {
     return false;
   }
 
-  get state(): ControlState {
-    const gas = (this.any("w", "arrowup") || this.touch.gas) ? 1 : 0;
-    const brake = (this.any("s", "arrowdown") || this.touch.brake) ? 1 : 0;
-    let steer = 0;
-    if (this.any("a", "arrowleft") || this.touch.left) steer -= 1;
-    if (this.any("d", "arrowright") || this.touch.right) steer += 1;
-    const hand = (this.any(" ", "space") || this.touch.hand) ? 1 : 0;
-    const boost = this.any("shift");
-    return { gas, brake, steer, handbrake: hand, boost };
+  // trục pan từ bàn phím: -1..1
+  get panAxis(): PanAxis {
+    let x = 0, y = 0;
+    if (this.any("a", "arrowleft")) x -= 1;
+    if (this.any("d", "arrowright")) x += 1;
+    if (this.any("w", "arrowup")) y -= 1;
+    if (this.any("s", "arrowdown")) y += 1;
+    return { x, y };
   }
+
+  get hasPanInput(): boolean {
+    const a = this.panAxis;
+    return a.x !== 0 || a.y !== 0;
+  }
+
+  voidEl(): HTMLElement { return this.el; }
 }

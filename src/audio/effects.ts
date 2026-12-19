@@ -95,11 +95,12 @@ export class EffectsAudio {
   }
 
   // bom bắt đầu rơi: tiếng rít vút (cao -> thấp dần trong fallTime giây)
-  whistle(fallTime: number, distNorm: number, pan = 0) {
+  // f0 = cao độ gốc (mỗi loại bom một tiếng khác nhau)
+  whistle(fallTime: number, distNorm: number, pan = 0, f0 = 1500) {
     const vol = (1 - distNorm * 0.8) * 0.34;
-    this.playTone("sine", 1500, 420, fallTime, vol, pan);
-    this.playTone("triangle", 2300, 640, fallTime, vol * 0.5, pan);
-    this.playNoise(fallTime, vol * 0.25, pan, "bandpass", 1800, 500, 2.5);
+    this.playTone("sine", f0, f0 * 0.28, fallTime, vol, pan);
+    this.playTone("triangle", f0 * 1.53, f0 * 0.42, fallTime, vol * 0.5, pan);
+    this.playNoise(fallTime, vol * 0.25, pan, "bandpass", f0 * 1.2, f0 * 0.33, 2.5);
   }
 
   // chạm đất / nổ: boom trầm + sóng xung kích + vang

@@ -1,6 +1,12 @@
-// Vật lý xe top-down: tăng/giảm tốc, phanh, lùi, đánh lái, quán tính,
-// ma sát ngang (drift khi phanh tay), va chạm xử lý ở physics/collision.
-import type { ControlState } from "../core/input";
+// Vật lý xe top-down (CHỈ CÒN DÀNH CHO THAM KHẢO — gameplay v1.2 không dùng xe;
+// module này không được import trong main.ts nên không nằm trong bản build).
+export interface ControlState {
+  gas: number;        // 0..1
+  brake: number;      // 0..1 (phanh / lùi)
+  steer: number;      // -1 trái .. +1 phải
+  handbrake: number;  // 0..1
+  boost: boolean;
+}
 
 export interface VehicleSpec {
   length: number;      // m

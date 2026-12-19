@@ -1,7 +1,7 @@
 {
-  "name": "Dong Anh Driving Simulator",
-  "short_name": "DongAnh Drive",
-  "description": "Game lái xe 2D khu vực Uy Nỗ - Chợ Tó - Cổ Loa, Đông Anh, Hà Nội",
+  "name": "Dong Anh Destruction Sandbox",
+  "short_name": "DongAnh Sandbox",
+  "description": "Sandbox mô phỏng phá hủy 2D khu vực Uy Nỗ - Chợ Tó - Cổ Loa, Đông Anh, Hà Nội — chạm bản đồ để thả bom.",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",
@@ -10,8 +10,23 @@
   "background_color": "#10151c",
   "theme_color": "#10151c",
   "icons": [
-    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
