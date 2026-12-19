@@ -1,13 +1,16 @@
-# Dong Anh Driving Simulator
+# Dong Anh Destruction Sandbox
 
-Game lái xe 2D góc nhìn từ trên xuống (top-down) khu vực **Uy Nỗ – Chợ Tó – Cổ Loa – Đông Anh, Hà Nội**, dùng chính 5 ảnh Apple Maps do người dùng cung cấp làm nền bản đồ, dữ liệu đường/nhà/ao hồ từ OpenStreetMap. Chơi trực tiếp trên **iPhone (Safari)** hoặc máy tính, **không cần cài đặt gì**.
+Sandbox phá hủy 2D góc nhìn từ trên xuống (top-down) khu vực **Uy Nỗ – Chợ Tó – Cổ Loa – Đông Anh, Hà Nội**, dùng chính 5 ảnh Apple Maps do người dùng cung cấp làm nền bản đồ, dữ liệu đường/nhà/ao hồ từ OpenStreetMap. Lái xe, chọn bom, thả bom, xem bản đồ bị phá hủy, theo dõi dân số và RESET WORLD để chơi lại. Chơi trực tiếp trên **iPhone (Safari)** hoặc máy tính, **không cần cài đặt gì**.
 
 > Bản đồ nền là ảnh chụp Apple Maps do người dùng tự cung cấp (chỉ dùng cho mục đích cá nhân, phi thương mại). Dữ liệu đường, nhà, ao hồ: © OpenStreetMap contributors (ODbL).
+>
+> Mọi bom, vụ nổ và thương vong trong game là **cơ chế mô phỏng hư cấu** cho sandbox giải trí — không liên hệ thực tế.
 
 ---
 
 ## Tính năng
 
+### Lái xe (giữ nguyên từ bản gốc)
 - Bản đồ thật khu vực Uy Nỗ – Chợ Tó – Thượng Oai – Cổ Loa (diện tích ~0,85 × 1,37 km), ghép từ 5 ảnh đã căn chỉnh địa lý (sai số ≤ 5 m).
 - 3 mức độ phân giải tile, tải lười (lazy load), cache offline đầy đủ.
 - Vật lý xe: tăng tốc, giảm tốc, phanh, lùi, phanh tay, đánh lái / drift, quán tính, ma sát, va chạm.
@@ -15,11 +18,20 @@ Game lái xe 2D góc nhìn từ trên xuống (top-down) khu vực **Uy Nỗ –
 - Camera bám xe mượt, nhìn trước hướng xe, 3 chế độ camera (nút **CAM** / phím **C**).
 - Zoom: hai ngón tay (pinch), chuột, nút +/−, nút reset zoom.
 - Nhãn thông minh theo mức zoom: tên vùng (UY NỖ, THƯỢNG OAI…), tên đường, địa điểm.
-- Điều khiển PC: **WASD / phím mũi tên**, **Space** phanh tay, **Shift** tăng tốc, **R** reset xe, **C** đổi camera, **+/−** zoom, **P/Esc** tạm dừng.
-- Điều khiển cảm ứng: nút trái/phải, ga, phanh, phanh tay — hỗ trợ giữ liên tục và đa điểm chạm.
 - Đồng hồ tốc độ km/h, âm thanh động cơ/rít lốp/va chạm tổng hợp (WebAudio, không cần file).
 - PWA đầy đủ: cài lên màn hình chính, chạy offline, tự thông báo khi có phiên bản mới.
 - Hỗ trợ cả chiều dọc và ngang, safe area (tai thỏ / Dynamic Island).
+
+### Destruction Sandbox (mới v1.1.0)
+- **5 loại bom**: Small (26 m) / Medium (44 m) / Heavy (70 m) / Massive (105 m) / **Nuclear Simulation** (250 m, cột khói hình nấm, lóe trắng toàn màn hình).
+- **Thả bom từ xe**: bom rơi từ mũi xe, kế thừa vận tốc để luôn nổ TRƯỚC xe; có bóng đổ, độ cao, vệt gió, tiếng rít khi rơi.
+- **Đánh dấu mục tiêu**: máy tính **click chuột** lên bản đồ, điện thoại **nhấn giữ ~0,5 s** lên bản đồ = bom rơi từ trời xuống điểm đó.
+- **Vụ nổ nhiều lớp**: lóe sáng → cầu lửa → sóng xung kích → mảnh vỡ văng theo vật lý → khói đen dày bốc lên rồi tan; rung camera theo sức nổ; âm thanh tổng hợp riêng cho rơi / chạm / nổ / đổ vỡ / lửa.
+- **Phá hủy bản đồ thật**: nhà trong vùng nổ thành đống đổ nát (xe không lái xuyên qua được), vết cháy/sẹo đất in hẳn xuống nền, số công trình bị phá đếm realtime.
+- **Dân số mô phỏng**: 2.000 NPC đi bộ dọc các tuyến đường (ưu tiên khu dân cư, tụm theo cụm đông), bỏ chạy hoảng loạn khi gần nổ, thiệt mạng theo khoảng cách; thống kê **TOTAL / ALIVE / DEAD** cập nhật realtime, mỗi người chỉ đếm chết đúng một lần, không hồi sinh.
+- **RESET WORLD**: khôi phục toàn bộ nhà cửa, vết cháy, khói, mảnh vỡ, dân số và thống kê về trạng thái ban đầu (có hộp xác nhận); bản đồ nền gốc không bao giờ bị thay đổi.
+- **Hiệu năng**: spatial grid cho nhà, object pooling cho hạt/mảnh vỡ/khói, LOD + culling cho NPC — 60 fps với 2.000 NPC (đo thực tế).
+- Điểm kiểm tra phiên bản: màn hình chính hiển thị **“Phiên bản 1.1.0 — Destruction Sandbox”** — nhìn là biết trang đang chạy bản mới.
 
 ## Cách chơi
 
@@ -27,6 +39,9 @@ Game lái xe 2D góc nhìn từ trên xuống (top-down) khu vực **Uy Nỗ –
 2. Trên điện thoại: giữ nút **▲** để tăng tốc, **▼** phanh (giữ khi dừng = lùi), **◀ ▶** đánh lái, **P** phanh tay (drift).
 3. Trên máy tính: **W/S** ga/phanh-lùi, **A/D** lái, **Space** phanh tay, **Shift** tăng tốc.
 4. Nút **RST** đưa xe về đúng giữa đường gần nhất nếu "kẹt".
+5. **BOM** (phím **B**): mở bảng chọn 5 loại bom; **THẢ** (phím **F**/Enter) thả bom từ xe; phím **1–5** chọn nhanh.
+6. Click chuột / nhấn giữ lên bản đồ để thả bom vào điểm mục tiêu bất kỳ.
+7. **RESET WORLD** ở bảng bom hoặc menu Tạm dừng (P) để khôi phục thế giới.
 
 ---
 
@@ -68,6 +83,15 @@ Trong ZIP đã có sẵn thư mục **`dist/`** chứa bản build hoàn chỉnh
 5. Chờ 1–3 phút, reload trang Pages → thấy dòng xanh **"Your site is live at …"**.
 6. Mở link trên Safari (dạng `https://<tên-đăng-nhập>.github.io/<tên-repo>/`) → game chạy.
 7. **Thêm vào màn hình chính**: nút Share → **Add to Home Screen** → game sẽ mở full-screen như app thật (standalone), chơi được cả khi offline.
+
+> ✅ **Cách xác nhận trang đã nhận bản mới (v1.1.0 DESTRUCTION SANDBOX):**
+> 1. Màn hình chính của game phải có chữ **"DESTRUCTION SANDBOX"** dưới tiêu đề DONG ANH và dòng
+>    **"Phiên bản 1.1.0 — Destruction Sandbox"** ở dưới cùng. Không thấy = vẫn đang chạy bản cũ.
+> 2. Trong game phải có nút **💣 BOM** và **THẢ SMALL** ở góc trái dưới + bảng **POPULATION** góc trái trên.
+> 3. Nếu vẫn thấy bản cũ: đợi ~1 phút (Pages cache 10 phút), hoặc thoát hết tab Safari / xóa icon
+>    PWA rồi mở lại — Service Worker bản mới (dads-v1.1.0) sẽ tự kích hoạt và tải lại trang.
+> 4. Cách dứt điểm 100%: mở link kèm `?v=3` vào cuối, ví dụ
+>    `https://<user>.github.io/<repo>/dist/?v=3` — URL mới không bị cache nào giữ lại.
 
 ### Cách B — Có build tự động bằng GitHub Actions
 

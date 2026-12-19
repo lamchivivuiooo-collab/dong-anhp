@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
-  <title>Dong Anh Driving Simulator</title>
+  <title>Dong Anh Destruction Sandbox</title>
   <script type="module" crossorigin src="./game.js"></script>
   <link rel="stylesheet" crossorigin href="./index.css">
 </head>
@@ -24,12 +24,13 @@
     <div class="menu-inner">
       <div class="logo-badge">DA</div>
       <h1 class="title">DONG ANH</h1>
-      <div class="subtitle">DRIVING&nbsp;SIMULATOR</div>
+      <div class="subtitle">DESTRUCTION&nbsp;SANDBOX</div>
       <div class="tagline">Uy Nỗ &bull; Chợ Tó &bull; Cổ Loa &bull; Đông Anh</div>
       <button id="btnPlay" class="btn-play">PLAY</button>
       <div class="load-wrap"><div id="loadBar"></div><div id="loadText">Đang tải…</div></div>
-      <div class="menu-hint">iPhone: giữ dọc hoặc xoay ngang đều chơi được<br/>Máy tính: WASD / phím mũi tên &bull; Space phanh tay</div>
+      <div class="menu-hint">Chọn bom → lái xe → thả bom → xem thống kê → RESET WORLD<br/>Máy tính: WASD lái &bull; B bảng bom &bull; F thả bom &bull; 1–5 chọn nhanh &bull; Space phanh tay</div>
       <div class="credits">Bản đồ nền: ảnh Apple Maps do người dùng cung cấp &bull; Dữ liệu đường &amp; nhà: &copy; OpenStreetMap contributors (ODbL)</div>
+      <div class="menu-ver" id="menuVer"></div>
     </div>
   </div>
 
@@ -48,8 +49,23 @@
       </div>
     </div>
 
+    <!-- HUD thống kê dân số & phá hủy -->
+    <div id="statHud">
+      <div class="stat-title">POPULATION</div>
+      <div class="stat-row"><span>TOTAL</span><b id="stTotal">0</b></div>
+      <div class="stat-row"><span>ALIVE</span><b id="stAlive" class="ok">0</b></div>
+      <div class="stat-row"><span>DEAD</span><b id="stDead" class="bad">0</b></div>
+      <div class="stat-sep"></div>
+      <div class="stat-row"><span>BOMBS</span><b id="stBombs">0</b></div>
+      <div class="stat-row"><span>DESTROYED</span><b id="stBld">0</b></div>
+    </div>
+
     <div id="touchControls">
       <div class="tc-left">
+        <div class="tc-bombcol">
+          <button id="btnBomb" class="tbtn bomb" title="Bảng chọn bom (B)">&#128163; BOM</button>
+          <button id="btnDrop" class="tbtn drop" title="Thả bom từ xe (F)">THẢ <span id="dropLabel">SMALL</span></button>
+        </div>
         <button id="tLeft" class="tbtn arrow">&#9664;</button>
         <button id="tRight" class="tbtn arrow">&#9654;</button>
       </div>
@@ -63,6 +79,29 @@
     <div id="toast" class="hidden">Có phiên bản mới — chạm để cập nhật</div>
   </div>
 
+  <!-- Bảng chọn bom -->
+  <div id="bombPanel" class="screen hidden">
+    <div class="panel bp-panel">
+      <div class="bp-head">
+        <h2>Chọn bom</h2>
+        <button id="bpClose" class="bp-x" title="Đóng">&times;</button>
+      </div>
+      <div class="bp-sel">Đang chọn: <b id="bpSelName">Small Bomb</b></div>
+      <div id="bpGrid" class="bp-grid"></div>
+      <button id="btnWorld" class="btn-row danger">RESET WORLD — khôi phục bản đồ &amp; dân số</button>
+    </div>
+  </div>
+
+  <!-- Xác nhận reset thế giới -->
+  <div id="confirmReset" class="screen hidden">
+    <div class="panel">
+      <h2>RESET WORLD?</h2>
+      <div class="confirm-note">Nhà cửa, vết cháy, khói, mảnh vỡ và toàn bộ dân số sẽ được khôi phục về trạng thái ban đầu. Xe của bạn giữ nguyên vị trí.</div>
+      <button id="btnResetYes" class="btn-row danger">XÁC NHẬN RESET</button>
+      <button id="btnResetNo" class="btn-row primary">HỦY</button>
+    </div>
+  </div>
+
   <!-- Pause -->
   <div id="pauseOverlay" class="screen hidden">
     <div class="panel">
@@ -70,6 +109,7 @@
       <button id="btnResume" class="btn-row primary">Tiếp tục</button>
       <button id="btnResetPos" class="btn-row">Đưa xe về đường</button>
       <button id="btnSettings" class="btn-row">Cài đặt</button>
+      <button id="btnWorld2" class="btn-row danger">RESET WORLD — khôi phục bản đồ &amp; dân số</button>
       <button id="btnQuit" class="btn-row">Về màn hình chính</button>
       <div class="credits small">© OpenStreetMap contributors (ODbL) &bull; Ảnh nền: Apple Maps (người dùng cung cấp)</div>
     </div>

@@ -9,14 +9,15 @@
     Đây là TRANG CHỦ của repository (GitHub Pages serve thư mục gốc).
     Bản build game hoàn chỉnh nằm ở ./dist/ (vite build với base './').
 
-    CHỐT PHIÊN BẢN (?v=N): mỗi lần cập nhật game, TĂNG số N lên (v=2, v=3…).
+    CHỐT PHIÊN BẢN (?v=N): mỗi lần cập nhật game, TĂNG số N lên (v=3, v=4…).
     Đổi query = URL khác = Safari/không cache nào trả về bản cũ, và người chơi
     nhìn địa chỉ là biết đang chạy phiên bản nào. Không phụ thuộc max-age của Pages.
+    Bản v1.1.0 DESTRUCTION SANDBOX dùng ?v=3.
   -->
-  <meta http-equiv="refresh" content="0;url=./dist/?v=2" />
+  <meta http-equiv="refresh" content="0;url=./dist/?v=3" />
   <script>
     // location.replace: không tạo entry lịch sử (nút Back không bị lặp)
-    try { location.replace("./dist/?v=2"); } catch (e) { /* meta refresh lo phần còn lại */ }
+    try { location.replace("./dist/?v=3"); } catch (e) { /* meta refresh lo phần còn lại */ }
   </script>
   <style>
     html, body {
@@ -42,8 +43,8 @@
   <div>
     <div class="badge">DA</div>
     <h1>DONG ANH</h1>
-    <p>DRIVING SIMULATOR — đang vào game…</p>
-    <p>Nếu không tự chuyển, <a href="./dist/?v=2">chạm vào đây</a>.</p>
+    <p>DESTRUCTION SANDBOX — đang vào game…</p>
+    <p>Nếu không tự chuyển, <a href="./dist/?v=3">chạm vào đây</a>.</p>
   </div>
 </body>
 </html>

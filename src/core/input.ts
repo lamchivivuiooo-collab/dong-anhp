@@ -14,6 +14,9 @@ export class InputSystem {
   onResetCar?: () => void;
   onCamera?: () => void;
   onZoom?: (dir: number) => void;
+  onBombToggle?: () => void;   // B: mở/đóng bảng chọn bom
+  onDropBomb?: () => void;     // F / Enter: thả bom từ xe
+  onBombSelect?: (n: number) => void; // phím 1-5 chọn nhanh loại bom
   private el: HTMLElement;
 
   constructor(el: HTMLElement) {
@@ -39,6 +42,9 @@ export class InputSystem {
     if (k === "c") this.onCamera?.();
     if (k === "+" || k === "=") this.onZoom?.(1);
     if (k === "-") this.onZoom?.(-1);
+    if (k === "b") this.onBombToggle?.();
+    if (k === "f" || k === "enter") this.onDropBomb?.();
+    if (k >= "1" && k <= "5") this.onBombSelect?.(parseInt(k, 10) - 1);
   };
 
   private keyUp = (e: KeyboardEvent) => {
